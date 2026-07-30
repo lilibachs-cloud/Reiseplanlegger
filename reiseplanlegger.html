@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reiseplanlegger</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg:#0f161f;
+    --surface:#171f2a;
+    --surface2:#1e2836;
+    --border:#283242;
+    --accent:#f5a623;
+    --accent-dim:#8a5f1c;
+    --text:#eef2f6;
+    --muted:#7c8aa0;
+    --danger:#e0574f;
+    --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  #app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    position:relative;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  header.topbar{
+    position:sticky; top:0; z-index:10;
+    background:linear-gradient(180deg, var(--bg) 80%, transparent);
+    padding:18px 18px 10px;
+    display:flex; align-items:center; gap:10px;
+  }
+  header.topbar .back{
+    width:38px; height:38px; border-radius:10px;
+    background:var(--surface); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text); flex-shrink:0; cursor:pointer;
+  }
+  header.topbar h1{
+    font-size:19px; margin:0; font-weight:700; letter-spacing:-0.01em;
+    flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  header.topbar .icon-btn{
+    width:38px; height:38px; border-radius:10px;
+    background:var(--surface); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--muted); cursor:pointer; flex-shrink:0;
+  }
+  header.topbar .icon-btn.danger{ color:var(--danger); }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--accent); margin:0 18px 4px;
+  }
+
+  main{ flex:1; padding:4px 18px 100px; }
+
+  .trip-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:12px;
+    display:flex; align-items:center; gap:14px;
+    cursor:pointer;
+  }
+  .trip-card .flap{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:20px; font-weight:600; color:var(--accent);
+    background:#0b1017; border:1px solid var(--border);
+    border-radius:8px; padding:8px 10px; min-width:64px; text-align:center;
+    line-height:1.1;
+  }
+  .trip-card .flap span{display:block; font-size:9px; color:var(--muted); font-weight:400; letter-spacing:.06em; margin-top:2px;}
+  .trip-card .meta{flex:1; min-width:0;}
+  .trip-card .meta .name{font-weight:600; font-size:16px; margin-bottom:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .trip-card .meta .sub{font-size:13px; color:var(--muted);}
+  .trip-card .chev{color:var(--muted); flex-shrink:0;}
+
+  .empty{
+    text-align:center; padding:60px 20px; color:var(--muted);
+  }
+  .empty .big{font-size:34px; margin-bottom:10px;}
+  .empty p{font-size:14px; line-height:1.5; margin:0;}
+
+  .fab{
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(20px + env(safe-area-inset-bottom, 0));
+    max-width:480px; width:calc(100% - 36px);
+    background:var(--accent); color:#1a1305;
+    border:none; border-radius:14px;
+    padding:15px; font-size:15px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    cursor:pointer; z-index:20;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+
+  .summary{
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    margin:6px 0 18px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .summary .lbl{font-size:12px; color:var(--muted); margin-bottom:2px;}
+  .summary .val{font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; color:var(--accent);}
+
+  .timeline{ position:relative; }
+  .row{
+    display:flex; gap:12px; position:relative; padding-bottom:6px;
+  }
+  .rail{
+    width:56px; flex-shrink:0; display:flex; flex-direction:column; align-items:center;
+    position:relative;
+  }
+  .rail .dot{
+    width:10px; height:10px; border-radius:50%; background:var(--accent);
+    margin-top:14px; flex-shrink:0; z-index:2;
+  }
+  .rail .line{
+    width:2px; flex:1; background:var(--border); margin-top:2px;
+  }
+  .row:last-child .rail .line{display:none;}
+  .content{ flex:1; min-width:0; padding-top:2px; padding-bottom:14px; }
+
+  .card{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:12px 14px;
+  }
+  .card.anchor{ border-left:3px solid var(--accent); }
+  .card.duration{ border-left:3px solid var(--border); background:transparent; padding:8px 14px; }
+
+  .card .top-line{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .card .time{ font-family:'IBM Plex Mono',monospace; font-size:17px; font-weight:600; color:var(--accent); }
+  .card .name{ font-weight:600; font-size:15px; }
+  .card.duration .name{ font-weight:500; color:var(--muted); font-size:14px; }
+  .card .datebadge{ font-size:10px; color:var(--bg); background:var(--accent); border-radius:5px; padding:2px 6px; font-family:'IBM Plex Mono',monospace; font-weight:600; }
+  .card .duration-badge{ font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--muted); }
+  .card .range{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--muted); margin-top:3px; }
+  .card .unknown{ color:var(--muted); font-style:italic; font-size:13px; }
+
+  .row-actions{ display:flex; gap:4px; align-items:center; flex-shrink:0; }
+  .row-actions button{
+    width:26px; height:26px; border-radius:7px; border:none;
+    background:transparent; color:var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .row-actions button:active{ background:var(--surface2); }
+  .row-actions button.danger:active{ color:var(--danger); }
+  .row-main{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+
+  .add-buttons{
+    display:flex; gap:10px; margin-top:8px;
+  }
+  .add-buttons button{
+    flex:1; background:var(--surface); border:1px dashed var(--border);
+    border-radius:12px; padding:14px 8px; color:var(--muted);
+    font-family:'Inter'; font-size:13px; font-weight:600;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    cursor:pointer;
+  }
+  .add-buttons button:active{ background:var(--surface2); }
+
+  .overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.55);
+    z-index:50; display:flex; align-items:flex-end; justify-content:center;
+  }
+  .sheet{
+    background:var(--surface); width:100%; max-width:480px;
+    border-radius:20px 20px 0 0; padding:20px 20px calc(24px + env(safe-area-inset-bottom,0));
+    border:1px solid var(--border); border-bottom:none;
+  }
+  .sheet h2{ margin:0 0 16px; font-size:17px; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:600; letter-spacing:.02em; }
+  .field input, .field select{
+    width:100%; background:#0b1017; border:1px solid var(--border);
+    border-radius:10px; padding:12px 12px; color:var(--text); font-size:15px;
+    font-family:'Inter';
+  }
+  .field input:focus, .field select:focus{ outline:none; border-color:var(--accent); }
+  .duo{ display:flex; gap:10px; }
+  .duo .field{ flex:1; }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chip{
+    background:#0b1017; border:1px solid var(--border); color:var(--muted);
+    border-radius:20px; padding:7px 12px; font-size:13px; cursor:pointer;
+  }
+  .chip:active{ border-color:var(--accent); color:var(--accent); }
+  .sheet-actions{ display:flex; gap:10px; margin-top:18px; }
+  .btn{
+    flex:1; padding:14px; border-radius:12px; border:none;
+    font-weight:700; font-size:15px; cursor:pointer;
+  }
+  .btn.primary{ background:var(--accent); color:#1a1305; }
+  .btn.ghost{ background:var(--surface2); color:var(--text); }
+
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--surface2); border:1px solid var(--border); color:var(--text);
+    padding:10px 16px; border-radius:10px; font-size:13px; z-index:100;
+    opacity:0; transition:opacity .2s;
+  }
+  .toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function(){
+  const state = {
+    view: 'home',
+    tripId: null,
+    trips: [],
+    tripCache: {},
+    loading: true,
+    sheet: null,
+  };
+
+  const uid = () => Math.random().toString(36).slice(2, 9);
+
+  async function loadIndex(){
+    try{
+      const v = localStorage.getItem('trip-index');
+      return v ? JSON.parse(v) : [];
+    }catch(e){ return []; }
+  }
+  async function saveIndex(idx){
+    try{ localStorage.setItem('trip-index', JSON.stringify(idx)); }
+    catch(e){ console.error('Kunne ikke lagre reiseoversikt', e); }
+  }
+  async function loadTrip(id){
+    if(state.tripCache[id]) return state.tripCache[id];
+    try{
+      const v = localStorage.getItem('trip:' + id);
+      const trip = v ? JSON.parse(v) : null;
+      if(trip) state.tripCache[id] = trip;
+      return trip;
+    }catch(e){ return null; }
+  }
+  async function saveTrip(trip){
+    state.tripCache[trip.id] = trip;
+    try{ localStorage.setItem('trip:' + trip.id, JSON.stringify(trip)); }
+    catch(e){ console.error('Kunne ikke lagre reisen', e); showToast('Klarte ikke å lagre. Prøv igjen.'); }
+  }
+  async function deleteTripStorage(id){
+    try{ localStorage.removeItem('trip:' + id); }catch(e){}
+  }
+
+  function fmtTime(d){
+    return d.toLocaleTimeString('nb-NO', {hour:'2-digit', minute:'2-digit'});
+  }
+  function fmtDateShort(d){
+    return d.toLocaleDateString('nb-NO', {weekday:'short', day:'numeric', month:'short'});
+  }
+  function dateKey(d){ return d.toDateString(); }
+  function fmtDuration(mins){
+    const h = Math.floor(mins/60), m = mins%60;
+    if(h && m) return h + 't ' + m + 'm';
+    if(h) return h + 't';
+    return m + 'm';
+  }
+
+  function computeTimeline(items){
+    let current = null;
+    items.forEach(item => {
+      if(item.type === 'anchor'){
+        current = new Date(item.datetime);
+        item._start = current; item._end = current;
+      } else if(item.type === 'duration'){
+        if(current){
+          item._start = current;
+          item._end = new Date(current.getTime() + item.minutes*60000);
+          current = item._end;
+        } else {
+          item._start = null; item._end = null;
+        }
+      }
+    });
+    current = null;
+    for(let i = items.length - 1; i >= 0; i--){
+      const item = items[i];
+      if(item.type === 'anchor'){
+        current = new Date(item.datetime);
+      } else if(item.type === 'duration' && !item._end){
+        if(current){
+          item._end = current;
+          item._start = new Date(current.getTime() - item.minutes*60000);
+          current = item._start;
+        }
+      }
+    }
+    return items;
+  }
+
+  const app = document.getElementById('app');
+
+  function el(html){
+    const t = document.createElement('template');
+    t.innerHTML = html.trim();
+    return t.content.firstChild;
+  }
+
+  function showToast(msg){
+    const t = el('<div class="toast">'+msg+'</div>');
+    document.body.appendChild(t);
+    requestAnimationFrame(()=> t.classList.add('show'));
+    setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(), 250); }, 2200);
+  }
+
+  async function render(){
+    app.innerHTML = '';
+    if(state.loading){
+      app.appendChild(el('<div class="empty" style="padding-top:120px;"><div class="big">✈️</div><p>Laster reiser …</p></div>'));
+      return;
+    }
+    if(state.view === 'home'){
+      renderHome();
+    } else {
+      await renderTrip();
+    }
+    if(state.sheet){
+      renderSheet();
+    }
+  }
+
+  function renderHome(){
+    const header = el(`
+      <header class="topbar">
+        <h1>Reiseplaner</h1>
+      </header>
+    `);
+    app.appendChild(header);
+    app.appendChild(el('<div class="eyebrow">Dine reiser</div>'));
+
+    const main = el('<main></main>');
+    app.appendChild(main);
+
+    if(state.trips.length === 0){
+      main.appendChild(el(`
+        <div class="empty">
+          <div class="big">🧳</div>
+          <p>Ingen reiser enda.<br>Trykk «Ny reise» for å legge inn din første tidslinje.</p>
+        </div>
+      `));
+    } else {
+      const sorted = [...state.trips].sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0));
+      sorted.forEach(t => {
+        const card = el(`
+          <div class="trip-card">
+            <div class="flap">${t.firstTime || '--:--'}<span>${t.firstLabel || 'start'}</span></div>
+            <div class="meta">
+              <div class="name">${escapeHtml(t.name)}</div>
+              <div class="sub">${t.itemCount || 0} holdepunkter</div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+        `);
+        card.addEventListener('click', () => openTrip(t.id));
+        main.appendChild(card);
+      });
+    }
+
+    const fab = el('<button class="fab">+ &nbsp;Ny reise</button>');
+    fab.addEventListener('click', createTrip);
+    app.appendChild(fab);
+  }
+
+  async function renderTrip(){
+    const trip = state.tripCache[state.tripId];
+    if(!trip){ state.view = 'home'; return render(); }
+
+    const header = el(`
+      <header class="topbar">
+        <div class="back" title="Tilbake">‹</div>
+        <h1>${escapeHtml(trip.name)}</h1>
+        <div class="icon-btn" title="Endre navn">✎</div>
+        <div class="icon-btn danger" title="Slett reise">🗑</div>
+      </header>
+    `);
+    header.querySelector('.back').addEventListener('click', () => { state.view='home'; render(); });
+    header.querySelectorAll('.icon-btn')[0].addEventListener('click', () => renameTrip(trip));
+    header.querySelectorAll('.icon-btn')[1].addEventListener('click', () => removeTrip(trip));
+    app.appendChild(header);
+
+    const main = el('<main></main>');
+    app.appendChild(main);
+
+    const items = computeTimeline(trip.items.map(i => ({...i})));
+
+    const firstKnown = items.find(i => i._start);
+    const summary = el(`
+      <div class="summary">
+        <div>
+          <div class="lbl">${firstKnown ? 'Du bør starte' : 'Legg til et fast tidspunkt for å beregne'}</div>
+          ${firstKnown ? `<div class="val">${fmtTime(firstKnown._start)} · ${fmtDateShort(firstKnown._start)}</div>` : ''}
+        </div>
+      </div>
+    `);
+    main.appendChild(summary);
+
+    if(items.length === 0){
+      main.appendChild(el(`
+        <div class="empty" style="padding:40px 10px;">
+          <div class="big">🕒</div>
+          <p>Ingen holdepunkter enda.<br>Start med et fast tidspunkt, f.eks. når flyet går.</p>
+        </div>
+      `));
+    } else {
+      const tl = el('<div class="timeline"></div>');
+      let lastDateKey = null;
+      items.forEach((item, idx) => {
+        const row = el('<div class="row"></div>');
+        const rail = el('<div class="rail"><div class="dot"></div><div class="line"></div></div>');
+        row.appendChild(rail);
+
+        const content = el('<div class="content"></div>');
+        let dateBadge = '';
+        const refDate = item._start || item._end;
+        if(refDate){
+          const k = dateKey(refDate);
+          if(k !== lastDateKey){ dateBadge = `<span class="datebadge">${fmtDateShort(refDate)}</span>`; lastDateKey = k; }
+        }
+
+        if(item.type === 'anchor'){
+          const card = el(`
+            <div class="card anchor">
+              <div class="row-main">
+                <div>
+                  <div class="top-line">
+                    <span class="time">${fmtTime(new Date(item.datetime))}</span>
+                    ${dateBadge}
+                  </div>
+                  <div class="name">${escapeHtml(item.name)}</div>
+                </div>
+                <div class="row-actions">
+                  <button data-act="edit">✎</button>
+                  <button data-act="up">↑</button>
+                  <button data-act="down">↓</button>
+                  <button data-act="del" class="danger">🗑</button>
+                </div>
+              </div>
+            </div>
+          `);
+          wireRowActions(card, item, idx, items.length);
+          content.appendChild(card);
+        } else {
+          const rangeText = (item._start && item._end)
+            ? `${fmtTime(item._start)} → ${fmtTime(item._end)}`
+            : `<span class="unknown">Ukjent — mangler fast tidspunkt i nærheten</span>`;
+          const card = el(`
+            <div class="card duration">
+              <div class="row-main">
+                <div>
+                  <div class="top-line">
+                    <span class="duration-badge">⏱ ${fmtDuration(item.minutes)}</span>
+                    ${dateBadge}
+                  </div>
+                  <div class="name">${escapeHtml(item.name)}</div>
+                  <div class="range">${rangeText}</div>
+                </div>
+                <div class="row-actions">
+                  <button data-act="edit">✎</button>
+                  <button data-act="up">↑</button>
+                  <button data-act="down">↓</button>
+                  <button data-act="del" class="danger">🗑</button>
+                </div>
+              </div>
+            </div>
+          `);
+          wireRowActions(card, item, idx, items.length);
+          content.appendChild(card);
+        }
+        row.appendChild(content);
+        tl.appendChild(row);
+      });
+      main.appendChild(tl);
+    }
+
+    const addBtns = el(`
+      <div class="add-buttons">
+        <button data-mode="anchor"><span style="font-size:18px;">🕓</span>Fast tidspunkt</button>
+        <button data-mode="duration"><span style="font-size:18px;">⏱</span>Varighet</button>
+      </div>
+    `);
+    addBtns.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => { state.sheet = { mode: b.dataset.mode }; render(); });
+    });
+    main.appendChild(addBtns);
+
+    function wireRowActions(card, item, idx, total){
+      card.querySelector('[data-act="edit"]').addEventListener('click', () => {
+        state.sheet = { mode: item.type, editId: item.id };
+        render();
+      });
+      card.querySelector('[data-act="del"]').addEventListener('click', async () => {
+        trip.items = trip.items.filter(i => i.id !== item.id);
+        trip.updatedAt = Date.now();
+        await saveTrip(trip);
+        updateIndexEntry(trip);
+        render();
+      });
+      const upBtn = card.querySelector('[data-act="up"]');
+      const downBtn = card.querySelector('[data-act="down"]');
+      if(idx === 0) upBtn.disabled = true, upBtn.style.opacity = .3;
+      if(idx === total-1) downBtn.disabled = true, downBtn.style.opacity = .3;
+      upBtn.addEventListener('click', async () => {
+        const realIdx = trip.items.findIndex(i => i.id === item.id);
+        if(realIdx > 0){
+          [trip.items[realIdx-1], trip.items[realIdx]] = [trip.items[realIdx], trip.items[realIdx-1]];
+          trip.updatedAt = Date.now();
+          await saveTrip(trip);
+          render();
+        }
+      });
+      downBtn.addEventListener('click', async () => {
+        const realIdx = trip.items.findIndex(i => i.id === item.id);
+        if(realIdx < trip.items.length-1){
+          [trip.items[realIdx+1], trip.items[realIdx]] = [trip.items[realIdx], trip.items[realIdx+1]];
+          trip.updatedAt = Date.now();
+          await saveTrip(trip);
+          render();
+        }
+      });
+    }
+  }
+
+  function renderSheet(){
+    const trip = state.tripCache[state.tripId];
+    const { mode, editId } = state.sheet;
+    const editing = editId ? trip.items.find(i => i.id === editId) : null;
+
+    const overlay = el('<div class="overlay"></div>');
+    overlay.addEventListener('click', (e) => { if(e.target === overlay){ state.sheet = null; render(); } });
+
+    let sheetHtml;
+    if(mode === 'anchor'){
+      const defaultDT = editing ? toLocalInputValue(new Date(editing.datetime)) : '';
+      sheetHtml = `
+        <div class="sheet">
+          <h2>${editing ? 'Endre fast tidspunkt' : 'Nytt fast tidspunkt'}</h2>
+          <div class="field">
+            <label>Navn</label>
+            <input type="text" id="f-name" placeholder="F.eks. Fly avgang" value="${editing ? escapeAttr(editing.name) : ''}">
+          </div>
+          <div class="field">
+            <label>Dato og klokkeslett</label>
+            <input type="datetime-local" id="f-datetime" value="${defaultDT}">
+          </div>
+          <div class="sheet-actions">
+            <button class="btn ghost" id="f-cancel">Avbryt</button>
+            <button class="btn primary" id="f-save">Lagre</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const h = editing ? Math.floor(editing.minutes/60) : '';
+      const m = editing ? editing.minutes%60 : '';
+      sheetHtml = `
+        <div class="sheet">
+          <h2>${editing ? 'Endre varighet' : 'Ny varighet'}</h2>
+          <div class="field">
+            <label>Navn</label>
+            <input type="text" id="f-name" placeholder="F.eks. Reise til flyplassen" value="${editing ? escapeAttr(editing.name) : ''}">
+          </div>
+          <div class="duo">
+            <div class="field">
+              <label>Timer</label>
+              <input type="number" id="f-hours" min="0" max="99" inputmode="numeric" value="${h}">
+            </div>
+            <div class="field">
+              <label>Minutter</label>
+              <input type="number" id="f-minutes" min="0" max="59" inputmode="numeric" value="${m}">
+            </div>
+          </div>
+          <div class="chips">
+            ${[15,30,45,60,90,120,180].map(v => `<div class="chip" data-mins="${v}">${fmtDuration(v)}</div>`).join('')}
+          </div>
+          <div class="sheet-actions">
+            <button class="btn ghost" id="f-cancel">Avbryt</button>
+            <button class="btn primary" id="f-save">Lagre</button>
+          </div>
+        </div>
+      `;
+    }
+
+    overlay.appendChild(el(sheetHtml));
+    app.appendChild(overlay);
+
+    overlay.querySelector('#f-cancel').addEventListener('click', () => { state.sheet = null; render(); });
+
+    if(mode === 'duration'){
+      overlay.querySelectorAll('.chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const mins = parseInt(chip.dataset.mins, 10);
+          overlay.querySelector('#f-hours').value = Math.floor(mins/60) || '';
+          overlay.querySelector('#f-minutes').value = mins%60 || '';
+        });
+      });
+    }
+
+    overlay.querySelector('#f-save').addEventListener('click', async () => {
+      const name = overlay.querySelector('#f-name').value.trim();
+      if(!name){ showToast('Skriv inn et navn'); return; }
+
+      if(mode === 'anchor'){
+        const dtVal = overlay.querySelector('#f-datetime').value;
+        if(!dtVal){ showToast('Velg dato og klokkeslett'); return; }
+        if(editing){
+          editing.name = name; editing.datetime = dtVal;
+        } else {
+          trip.items.push({ id: uid(), type:'anchor', name, datetime: dtVal });
+        }
+      } else {
+        const hours = parseInt(overlay.querySelector('#f-hours').value, 10) || 0;
+        const minutes = parseInt(overlay.querySelector('#f-minutes').value, 10) || 0;
+        const total = hours*60 + minutes;
+        if(total <= 0){ showToast('Varigheten må være over 0'); return; }
+        if(editing){
+          editing.name = name; editing.minutes = total;
+        } else {
+          trip.items.push({ id: uid(), type:'duration', name, minutes: total });
+        }
+      }
+      trip.updatedAt = Date.now();
+      await saveTrip(trip);
+      updateIndexEntry(trip);
+      state.sheet = null;
+      render();
+    });
+  }
+
+  async function createTrip(){
+    const name = prompt('Navn på reisen (f.eks. "Sommerferie Kreta")');
+    if(!name || !name.trim()) return;
+    const trip = { id: uid(), name: name.trim(), items: [], updatedAt: Date.now() };
+    await saveTrip(trip);
+    state.trips.push({ id: trip.id, name: trip.name, updatedAt: trip.updatedAt, itemCount: 0 });
+    await saveIndex(state.trips);
+    openTrip(trip.id);
+  }
+
+  async function openTrip(id){
+    state.loading = true; render();
+    await loadTrip(id);
+    state.tripId = id;
+    state.view = 'trip';
+    state.loading = false;
+    render();
+  }
+
+  async function renameTrip(trip){
+    const name = prompt('Nytt navn', trip.name);
+    if(!name || !name.trim()) return;
+    trip.name = name.trim();
+    trip.updatedAt = Date.now();
+    await saveTrip(trip);
+    updateIndexEntry(trip);
+    render();
+  }
+
+  async function removeTrip(trip){
+    if(!confirm(`Slette «${trip.name}»? Dette kan ikke angres.`)) return;
+    await deleteTripStorage(trip.id);
+    delete state.tripCache[trip.id];
+    state.trips = state.trips.filter(t => t.id !== trip.id);
+    await saveIndex(state.trips);
+    state.view = 'home';
+    render();
+  }
+
+  function updateIndexEntry(trip){
+    const items = computeTimeline(trip.items.map(i => ({...i})));
+    const first = items.find(i => i._start);
+    const idx = state.trips.find(t => t.id === trip.id);
+    if(idx){
+      idx.name = trip.name;
+      idx.updatedAt = trip.updatedAt;
+      idx.itemCount = trip.items.length;
+      idx.firstTime = first ? fmtTime(first._start) : null;
+      idx.firstLabel = first ? 'start' : null;
+    }
+    saveIndex(state.trips);
+  }
+
+  function escapeHtml(s){
+    return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeAttr(s){ return escapeHtml(s); }
+  function toLocalInputValue(d){
+    const pad = n => String(n).padStart(2,'0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  (async function init(){
+    state.trips = await loadIndex();
+    state.loading = false;
+    render();
+  })();
+})();
+</script>
+</body>
+</html>
